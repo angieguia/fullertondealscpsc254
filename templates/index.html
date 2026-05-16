@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FullertonDeals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    :root {
+      --bg:        #0d0d0d;
+      --surface:   rgba(255,255,255,0.06);
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #ff6b2b;
+      --accent2:   #ffb347;
+      --text:      #f0ece6;
+      --muted:     #a09890;
+      --card-bg:   rgba(20,16,12,0.82);
+      --radius:    16px;
+      --radius-sm: 10px;
+    }
+ 
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+ 
+    /* ── Animated background ─────────────────────────────── */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.18;
+      animation: blobDrift linear infinite;
+    }
+    .blob-1 { width:520px; height:520px; background:#e8471a; top:-120px; left:-160px; animation-duration:18s; }
+    .blob-2 { width:400px; height:400px; background:#ff9500; top:60%; right:-140px; animation-duration:22s; animation-direction:reverse; }
+    .blob-3 { width:300px; height:300px; background:#d63b10; bottom:-80px; left:40%; animation-duration:26s; }
+    @keyframes blobDrift {
+      0%   { transform: translate(0,0) scale(1); }
+      33%  { transform: translate(40px,-30px) scale(1.05); }
+      66%  { transform: translate(-20px,40px) scale(0.97); }
+      100% { transform: translate(0,0) scale(1); }
+    }
+ 
+    .food-emoji {
+      position: absolute;
+      font-size: 2.4rem;
+      filter: blur(3px) opacity(0.18);
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg);   opacity: 0; }
+      10%  { opacity: 0.22; }
+      90%  { opacity: 0.14; }
+      100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+    }
+ 
+    /* ── Layout ──────────────────────────────────────────── */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+ 
+    /* ── Header ──────────────────────────────────────────── */
+    header { text-align: center; margin-bottom: 48px; }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.6rem, 6vw, 4.2rem);
+      background: linear-gradient(120deg, #ff6b2b 0%, #ffb347 60%, #ff6b2b 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+      line-height: 1.1;
+    }
+    @keyframes shimmer {
+      0%   { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .tagline { margin-top: 10px; color: var(--muted); font-size: 1rem; letter-spacing: 0.03em; }
+    .location-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      padding: 5px 14px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--surface);
+    }
+ 
+    /* ── Search card ─────────────────────────────────────── */
+    .search-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.45);
+    }
+ 
+    /* ── Category toggle ─────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .toggle-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .toggle-btn:hover { border-color: rgba(255,107,43,0.4); color: var(--text); }
+    .toggle-btn.active {
+      background: linear-gradient(135deg, rgba(255,107,43,0.22), rgba(255,179,71,0.12));
+      border-color: var(--accent);
+      color: var(--text);
+    }
+ 
+    /* ── Discount dropdown ───────────────────────────────── */
+    .field { margin-bottom: 24px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .field select {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.97rem;
+      padding: 12px 16px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a09890' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255,107,43,0.18);
+    }
+    .field select option { background: #1a1410; color: var(--text); }
+ 
+    /* ── Search button ───────────────────────────────────── */
+    .btn-search {
+      width: 100%;
+      background: linear-gradient(135deg, #ff6b2b, #e8471a);
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 15px 24px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 20px rgba(255,107,43,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-search:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,43,0.45); }
+    .btn-search:active:not(:disabled) { transform: translateY(0); }
+    .btn-search:disabled { opacity: 0.6; cursor: not-allowed; }
+ 
+    /* ── Loading ─────────────────────────────────────────── */
+    #loading { display: none; text-align: center; padding: 40px 0; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--muted); font-size: 0.95rem; }
+ 
+    /* ── Error ───────────────────────────────────────────── */
+    #error-msg {
+      display: none;
+      background: rgba(220,50,40,0.12);
+      border: 1px solid rgba(220,50,40,0.35);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      color: #ff7b72;
+      font-size: 0.92rem;
+      margin-top: 20px;
+    }
+ 
+    /* ── Results ─────────────────────────────────────────── */
+    #results { margin-top: 36px; }
+    .results-header {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 20px;
+      letter-spacing: 0.04em;
+    }
+    .results-header span { color: var(--accent); }
+ 
+    .deal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: border-color 0.2s, transform 0.2s;
+      animation: cardIn 0.35s ease both;
+    }
+    .deal-card:hover { border-color: rgba(255,107,43,0.35); transform: translateY(-2px); }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .card-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.12rem;
+      color: var(--text);
+    }
+    .cat-badge {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .cat-food     { background: rgba(255,107,43,0.15); color: #ff9d6e; border: 1px solid rgba(255,107,43,0.25); }
+    .cat-shopping { background: rgba(99,179,237,0.12); color: #90cdf4; border: 1px solid rgba(99,179,237,0.25); }
+ 
+    .card-summary {
+      font-size: 0.97rem;
+      color: var(--accent2);
+      font-weight: 500;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+ 
+    .card-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+ 
+    .card-address { font-size: 0.82rem; color: var(--muted); }
+    .card-address a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
+    .card-address a:hover { color: var(--accent); }
+ 
+    .card-notes { margin-top: 10px; font-size: 0.82rem; color: var(--muted); font-style: italic; }
+ 
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+ 
+<div class="bg-canvas" id="bgCanvas">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+ 
+<div class="page">
+  <header>
+    <div class="logo">FullertonDeals</div>
+    <p class="tagline">Discounts and promotions at Fullerton establishments</p>
+    <div class="location-badge">📍 Fullerton, California</div>
+  </header>
+ 
+  <div class="search-card">
+ 
+    <!-- Category toggle: Food / Shopping / Both -->
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="btn-any"      onclick="setCategory('any')">🔎 All</button>
+      <button class="toggle-btn"        id="btn-food"     onclick="setCategory('food')">🍽️ Food &amp; Drink</button>
+      <button class="toggle-btn"        id="btn-shopping" onclick="setCategory('shopping')">🛍️ Shopping &amp; Services</button>
+    </div>
+ 
+    <!-- Discount type -->
+    <div class="field">
+      <label for="discount-type">Discount / deal type</label>
+      <select id="discount-type">
+        <option value="any">Show everything</option>
+        <option value="csuf">CSUF (Titan ID)</option>
+        <option value="fullerton_college">Fullerton College</option>
+        <option value="general_student">General student (any college)</option>
+        <option value="military">Military / Veteran / First responder</option>
+        <option value="senior">Senior (55+)</option>
+        <option value="aaa">AAA / AARP member</option>
+        <option value="promotion">General promotion (happy hour, daily specials…)</option>
+      </select>
+    </div>
+ 
+    <button class="btn-search" id="searchBtn" onclick="doSearch()">
+      <span id="btnIcon">🔍</span>
+      <span id="btnText">Find Deals</span>
+    </button>
+ 
+    <div id="error-msg"></div>
+  </div>
+ 
+  <div id="loading">
+    <div class="spinner"></div>
+    <p class="loading-text">Verifying deals with AI…</p>
+  </div>
+ 
+  <div id="results"></div>
+</div>
+ 
+<script>
+  // ── Category toggle state ─────────────────────────────────────────────────
+  let selectedCategory = 'any';
+ 
+  function setCategory(cat) {
+    selectedCategory = cat;
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + cat).classList.add('active');
+  }
+ 
+  // ── Floating emoji background ────────────────────────────────────────────
+  const EMOJIS = ['🍕','🌮','🍣','🍜','🥗','🍔','🌯','🥘','🍛','🛍️','🧾','☕','🍱','🥙'];
+  const canvas = document.getElementById('bgCanvas');
+ 
+  function spawnEmoji() {
+    const el = document.createElement('div');
+    el.className = 'food-emoji';
+    el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.bottom = '-60px';
+    const dur = 14 + Math.random() * 14;
+    el.style.animationDuration = dur + 's';
+    el.style.animationDelay = (-Math.random() * dur) + 's';
+    el.style.fontSize = (1.6 + Math.random() * 2) + 'rem';
+    canvas.appendChild(el);
+    setTimeout(() => el.remove(), (dur + 2) * 1000);
+  }
+  for (let i = 0; i < 18; i++) spawnEmoji();
+  setInterval(spawnEmoji, 2200);
+ 
+  // ── Search ───────────────────────────────────────────────────────────────
+  async function doSearch() {
+    const btn = document.getElementById('searchBtn');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const errorMsg = document.getElementById('error-msg');
+    const discountType = document.getElementById('discount-type').value;
+ 
+    btn.disabled = true;
+    document.getElementById('btnIcon').textContent = '⏳';
+    document.getElementById('btnText').textContent = 'Searching…';
+    loading.style.display = 'block';
+    results.innerHTML = '';
+    errorMsg.style.display = 'none';
+ 
+    try {
+      const res = await fetch('/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ discount_type: discountType, category: selectedCategory }),
+      });
+ 
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server error');
+ 
+      loading.style.display = 'none';
+      renderResults(data, discountType);
+ 
+    } catch (err) {
+      loading.style.display = 'none';
+      errorMsg.textContent = '⚠️ ' + (err.message || 'Something went wrong. Please try again.');
+      errorMsg.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      document.getElementById('btnIcon').textContent = '🔍';
+      document.getElementById('btnText').textContent = 'Find Deals';
+    }
+  }
+ 
+  function renderResults(data, discountType) {
+    const results = document.getElementById('results');
+ 
+    if (!data.results || data.results.length === 0) {
+      results.innerHTML = `
+        <div class="empty-state">
+          <div class="emoji">🔍</div>
+          <p>${data.message || 'No deals found. Try broader filters!'}</p>
+        </div>`;
+      return;
+    }
+ 
+    const dtLabel = document.getElementById('discount-type').options[
+      document.getElementById('discount-type').selectedIndex
+    ].text;
+ 
+    const catLabel = selectedCategory === 'any' ? 'All categories'
+                   : selectedCategory === 'food' ? 'Food & Drink'
+                   : 'Shopping & Services';
+ 
+    let html = `<p class="results-header">
+      <span>${data.results.length}</span> deal${data.results.length !== 1 ? 's' : ''}
+      &mdash; ${dtLabel} &middot; ${catLabel}
+    </p>`;
+ 
+    data.results.forEach((deal, i) => {
+      const catClass = deal.category === 'shopping' ? 'cat-shopping' : 'cat-food';
+      const catLabel = deal.category === 'shopping' ? '🛍️ Shopping' : '🍽️ Food';
+ 
+      const pills = [
+        deal.discount_value
+          ? `<span class="pill">🏷️ ${deal.discount_value}</span>` : '',
+        deal.day_restriction && deal.day_restriction !== 'any day'
+          ? `<span class="pill">📅 ${deal.day_restriction}</span>` : '',
+        deal.time_restriction && deal.time_restriction !== 'all day'
+          ? `<span class="pill">🕐 ${deal.time_restriction}</span>` : '',
+        deal.minimum_spend && deal.minimum_spend !== 'none'
+          ? `<span class="pill">💵 Min. ${deal.minimum_spend}</span>` : '',
+      ].filter(Boolean).join('');
+ 
+      const notes = deal.notes ? `<p class="card-notes">ℹ️ ${deal.notes}</p>` : '';
+ 
+      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(deal.name + ' ' + deal.address)}`;
+ 
+      html += `
+        <div class="deal-card" style="animation-delay:${i * 0.07}s">
+          <div class="card-top">
+            <div class="card-name">${deal.name}</div>
+            <span class="cat-badge ${catClass}">${catLabel}</span>
+          </div>
+          ${deal.summary ? `<p class="card-summary">${deal.summary}</p>` : ''}
+          <div class="card-meta">${pills}</div>
+          <div class="card-address">📍 <a href="${mapUrl}" target="_blank" rel="noopener">${deal.address}</a></div>
+          ${notes}
+        </div>`;
+    });
+ 
+    results.innerHTML = html;
+  }
+ 
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+</script>
+</body>
+</html>
